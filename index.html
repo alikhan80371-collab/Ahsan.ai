@@ -104,8 +104,8 @@ Do not put private API keys in this public static file.
 */
 (()=>{
 const $=id=>document.getElementById(id);let timer=null,busy=false;
-const base=()=> $("api").value.trim().replace(/\/+$/,"");
-$("api").value=localStorage.getItem("ahsanAiApi")||window.location.origin;
+function base(){let raw=$("api").value.trim();if(!raw)return "";let u=new URL(raw);if(location.protocol==="https:"&&u.protocol==="http:"&&u.hostname===location.hostname)u.protocol="https:";if(location.protocol==="https:"&&u.protocol!=="https:")throw Error("HTTPS is required for this secure app. Use the https:// API address.");return u.href.replace(/\/+$/,"");}
+{let saved=localStorage.getItem("ahsanAiApi")||window.location.origin;try{let u=new URL(saved);if(location.protocol==="https:"&&u.protocol==="http:"&&u.hostname===location.hostname){u.protocol="https:";saved=u.href;localStorage.setItem("ahsanAiApi",saved);}}catch(e){saved=window.location.origin;}$("api").value=saved;}
 function msg(t,type=""){ $("message").textContent=t;$("message").className="notice"+(type?" "+type:"");}
 function backend(t,type=""){ $("backendMsg").textContent=t;$("backendMsg").className="notice"+(type?" "+type:"");}
 function lock(v){busy=v;$("generate").disabled=v;$("health").disabled=v;}
