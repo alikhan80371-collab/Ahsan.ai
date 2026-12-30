@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b2b">
+<title>ahsan.ai — AI Video Studio</title>
+<style>
+:root{--bg:#0b1220;--panel:#131f31;--panel2:#1b2b40;--line:#2d4058;--text:#f4f7fb;--muted:#a9b8cb;--accent:#7de0c3;--accent2:#8bb7ff;--warn:#ffd58a;--danger:#ffaaa5}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#233e58 0,#0b1220 58%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1120px;margin:auto;padding:18px 14px 56px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 2px 22px}.brand{font-weight:900;font-size:25px;letter-spacing:-1px}.brand span{color:var(--accent)}.pill{font-size:12px;color:var(--accent);border:1px solid #3b746a;border-radius:30px;padding:6px 11px}
+.hero{text-align:center;padding:22px 8px 26px}.hero h1{font-size:clamp(30px,6vw,52px);line-height:1.08;margin:8px 0 12px}.hero p{max-width:700px;margin:auto;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.card{background:rgba(19,31,49,.96);border:1px solid var(--line);border-radius:17px;padding:17px;box-shadow:0 12px 35px #0003}.wide{grid-column:1/-1}.card h2{font-size:18px;margin:0 0 13px}.sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+label{display:block;font-weight:650;margin:11px 0 6px}input,select,textarea,button{font:inherit}input[type=text],input[type=url],input[type=number],select,textarea{width:100%;padding:11px 12px;background:#0c1726;color:var(--text);border:1px solid #3b506b;border-radius:10px}textarea{min-height:110px;resize:vertical}input[type=file]{width:100%;padding:11px;border:1px dashed #526b89;border-radius:10px;background:#0c1726;color:var(--muted)}.row{display:grid;grid-template-columns:1fr 1fr;gap:11px}.checkrow{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px}.checkrow label{display:flex;align-items:center;gap:7px;margin:0;font-weight:500;color:var(--muted)}input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px}
+.btn{border:0;border-radius:11px;padding:12px 16px;background:var(--accent);color:#092018;font-weight:800;cursor:pointer}.btn.secondary{background:#263a52;color:var(--text);border:1px solid #46617f}.btn:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:15px}.actions .btn{flex:1}.notice{padding:12px 14px;border:1px solid #52637a;background:#1a2b40;color:#d9e6f5;border-radius:11px;margin-top:13px;overflow-wrap:anywhere}.notice.error{background:#3a2227;border-color:#82444d;color:#ffd8db}.notice.ok{background:#17352f;border-color:#39796b;color:#d2fff1}
+.preview{width:100%;max-height:340px;background:#050a12;border-radius:11px;margin-top:10px}.hidden{display:none!important}.muted{color:var(--muted);font-size:13px}.progress{height:11px;background:#08111d;border:1px solid #3a4d63;border-radius:20px;overflow:hidden;margin:12px 0 5px}.bar{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .25s}.status{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:13px}a{color:var(--accent)}footer{text-align:center;color:var(--muted);font-size:12px;padding:25px 5px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.row{grid-template-columns:1fr}.top{padding-bottom:8px}.card{padding:14px}.actions{flex-direction:column}.actions .btn{width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><div class="brand">ahsan<span>.ai</span></div><div class="pill">AI VIDEO STUDIO</div></header>
+<section class="hero"><h1>Turn your ideas into videos ✨</h1><p>Create a video request from a story, prompt, or reference image. Choose your style, language, duration and quality. Real generation requires your own connected AI backend.</p></section>
+
+<main class="grid">
+<section class="card wide">
+<h2>1. Create your video</h2>
+<label for="prompt">Describe your video or paste your story</label>
+<textarea id="prompt" placeholder="Example: A funny 2D cartoon story in an Indian village. A curious boy discovers a magical talking tree..."></textarea>
+<div class="row">
+<div><label for="mode">Creation mode</label><select id="mode"><option value="automatic">Automatic — create from story</option><option value="advanced">Advanced — custom settings</option></select></div>
+<div><label for="style">Video style</label><select id="style"><option>2D Cartoon</option><option>Ghibli-inspired</option><option>3D Animation</option><option>Realistic</option><option>Anime</option><option>Indian Village Story</option><option>Kids Story</option><option>Comedy</option><option>Horror</option><option>Education</option><option>Islamic Education</option><option>Documentary</option><option>Gaming</option><option>Travel</option><option>Product Video</option><option>Music Video</option></select></div>
+</div>
+<label for="reference">Optional reference image</label><input id="reference" type="file" accept="image/*">
+<p class="muted">Use a character or scene reference if your backend supports image conditioning.</p>
+</section>
+
+<section class="card">
+<h2>2. Video settings</h2>
+<div class="row">
+<div><label for="language">Language</label><select id="language"><option>Hindi</option><option>Urdu</option><option>English</option><option>Arabic</option><option>Other</option></select></div>
+<div><label for="duration">Duration</label><select id="duration"><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="420" selected>7 minutes</option><option value="600">10 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option></select></div>
+</div>
+<div class="row">
+<div><label for="quality">Resolution</label><select id="quality"><option>480p</option><option selected>720p</option><option>1080p</option></select></div>
+<div><label for="ratio">Aspect ratio</label><select id="ratio"><option value="16:9">16:9 YouTube</option><option value="9:16">9:16 Shorts/Reels</option><option value="1:1">1:1 Square</option></select></div>
+</div>
+<div class="row">
+<div><label for="voice">Narration voice</label><select id="voice"><option value="none">No voice</option><option>Female</option><option>Male</option><option>Child</option><option>Natural narrator</option></select></div>
+<div><label for="scenes">Scene length</label><select id="scenes"><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option></select></div>
+</div>
+<div class="checkrow">
+<label><input id="subtitles" type="checkbox" checked> Subtitles</label>
+<label><input id="music" type="checkbox" checked> Background music</label>
+<label><input id="sfx" type="checkbox" checked> Sound effects</label>
+</div>
+</section>
+
+<section class="card">
+<h2>3. AI tools</h2>
+<p class="sub">Choose a tool request. Availability depends on the connected backend.</p>
+<label for="tool">Tool</label><select id="tool"><option value="text-to-video">Text to Video</option><option value="script-to-video">Script to Video</option><option value="image-to-video">Image to Video</option><option value="video-to-anime">Video to Anime</option><option value="thumbnail">Thumbnail Generator</option></select>
+<label for="negative">Avoid in the video (optional)</label><input id="negative" type="text" placeholder="e.g. blurry faces, flicker, distorted hands">
+<div class="notice">Character consistency, voice, music, subtitles, editing and export are performed only if supported by your backend.</div>
+</section>
+
+<section class="card wide">
+<h2>4. Connect generation backend</h2>
+<label for="api">Backend API base URL</label><input id="api" type="url" placeholder="https://your-own-api.example.com">
+<p class="muted">Paste the real API URL supplied by your backend host. No fake or placeholder service is connected by default. Save is local to this browser.</p>
+<div class="actions"><button class="btn secondary" id="save">Save API URL</button><button class="btn secondary" id="health">Test connection</button></div>
+<div id="backendMsg" class="notice" role="status">Not connected. Add a real backend URL to enable generation.</div>
+</section>
+
+<section class="card wide">
+<h2>5. Generate</h2>
+<button class="btn" id="generate">🚀 Generate Video</button>
+<div id="progressArea" class="hidden"><div class="progress"><div class="bar" id="bar"></div></div><div class="status"><span id="statusText">Waiting…</span><span id="percent">—</span></div></div>
+<div id="message" class="notice" role="status">Ready. Enter a prompt and connect an AI backend.</div>
+</section>
+
+<section class="card">
+<h2>Video preview</h2><video id="preview" class="preview" controls playsinline></video><p class="muted">The completed video returned by your backend will appear here.</p>
+</section>
+<section class="card">
+<h2>Download your video</h2><p class="muted">Download is enabled only after the backend returns a completed video file.</p><a id="download" class="btn hidden" href="#" download="ahsan-ai-video.mp4" style="display:block;text-align:center;text-decoration:none">⬇ Save MP4 to device</a>
+</section>
+</main>
+<footer>ahsan.ai · Mobile-friendly static frontend · Actual AI generation requires a compatible external backend and compute service.</footer>
+</div>
+<script>
+/*
+BACKEND CONTRACT — configure your own real API. This frontend does not invent an endpoint.
+POST {BASE_URL}/api/generate (multipart/form-data):
+  prompt, mode, style, language, duration_seconds, quality, aspect_ratio,
+  voice, scene_seconds, subtitles, music, sound_effects, tool, negative_prompt,
+  reference_image (optional file)
+Expected JSON: { "job_id": "..." }
+GET {BASE_URL}/api/jobs/{job_id}
+Expected JSON: { "status":"queued|processing|completed|failed",
+  "progress":0..100, "message":"...", "video_url":"...", "error":"..." }
+For completed jobs video_url must point to a complete MP4. Backend must handle
+GPU/model inference, long jobs, storage, CORS, audio, subtitles and MP4 assembly.
+Do not put private API keys in this public static file.
+*/
+(()=>{
+const $=id=>document.getElementById(id);let timer=null,busy=false;
+const base=()=> $("api").value.trim().replace(/\/+$/,"");
+$("api").value=localStorage.getItem("ahsanAiApi")||"";
+function msg(t,type=""){ $("message").textContent=t;$("message").className="notice"+(type?" "+type:"");}
+function backend(t,type=""){ $("backendMsg").textContent=t;$("backendMsg").className="notice"+(type?" "+type:"");}
+function lock(v){busy=v;$("generate").disabled=v;$("health").disabled=v;}
+function progress(p,t){$("progressArea").classList.remove("hidden");if(typeof p==="number"){let n=Math.max(0,Math.min(99,Math.round(p)));$("bar").style.width=n+"%";$("percent").textContent=n+"%";}else $("percent").textContent="—";$("statusText").textContent=t||"Processing…";}
+function stop(){if(timer){clearTimeout(timer);timer=null;}}
+$("save").onclick=()=>{if(!base()){backend("Please enter your actual backend URL.","error");return;}try{new URL(base());}catch(e){backend("Enter a valid URL starting with https://","error");return;}localStorage.setItem("ahsanAiApi",base());backend("API URL saved on this device. Connection is not yet verified.");msg("Backend setting saved.");};
+$("health").onclick=async()=>{if(!base()){backend("No backend URL entered.","error");return;}lock(true);backend("Checking backend…");try{let r=await fetch(base()+"/health");if(!r.ok)throw Error("HTTP "+r.status);let d=await r.json().catch(()=>({}));backend("Backend health check responded. This does not guarantee the video model is ready.","ok");msg(d.message||"Connection test passed.");}catch(e){backend("Could not connect: "+e.message+". Check URL, server and CORS.","error");msg("Backend connection failed.","error");}finally{lock(false);}};
+async function poll(id){
+try{let r=await fetch(base()+"/api/jobs/"+encodeURIComponent(id));if(!r.ok)throw Error("Status check HTTP "+r.status);let d=await r.json();let s=String(d.status||"").toLowerCase();
+if(s==="completed"){stop();if(!d.video_url)throw Error("Completed response did not include video_url.");let u=/^https?:\/\//i.test(d.video_url)?d.video_url:base()+"/"+String(d.video_url).replace(/^\/+/,"");$("preview").src=u;$("download").href=u;$("download").classList.remove("hidden");$("bar").style.width="100%";$("percent").textContent="100%";$("statusText").textContent="Completed";msg("Backend returned a completed video. Preview or download it.","ok");lock(false);return;}
+if(s==="failed"||s==="error")throw Error(d.error||d.message||"Backend reported failure.");
+progress(typeof d.progress==="number"?d.progress:null,d.message||s||"Processing…");timer=setTimeout(()=>poll(id),3000);
+}catch(e){stop();msg("Job failed: "+e.message,"error");$("statusText").textContent="Failed";lock(false);}
+}
+$("generate").onclick=async()=>{
+let api=base(),prompt=$("prompt").value.trim();if(!prompt){msg("Please enter your story or prompt first.","error");return;}if(!api){msg("No AI backend connected. Enter a real API URL first. No video has been generated.","error");backend("Not connected. Add your backend URL.","error");return;}if(busy)return;
+stop();$("download").classList.add("hidden");$("preview").removeAttribute("src");lock(true);progress(null,"Uploading request…");msg("Sending your request to the configured backend.");
+try{
+let f=new FormData();let vals={prompt,mode:$("mode").value,style:$("style").value,language:$("language").value,duration_seconds:$("duration").value,quality:$("quality").value,aspect_ratio:$("ratio").value,voice:$("voice").value,scene_seconds:$("scenes").value,subtitles:$("subtitles").checked,music:$("music").checked,sound_effects:$("sfx").checked,tool:$("tool").value,negative_prompt:$("negative").value};
+Object.entries(vals).forEach(([k,v])=>f.append(k,String(v)));let image=$("reference").files[0];if(image)f.append("reference_image",image,image.name);
+let r=await fetch(api+"/api/generate",{method:"POST",body:f});if(!r.ok){let t=await r.text();throw Error("API HTTP "+r.status+(t?": "+t.slice(0,350):""));}let d=await r.json();if(!d.job_id)throw Error("Backend response is missing job_id.");progress(0,"Job queued; waiting for backend status…");msg("Request accepted. Waiting for actual processing updates.");poll(d.job_id);
+}catch(e){msg("Could not start generation: "+e.message+". No successful video is being claimed.","error");$("statusText").textContent="Failed";lock(false);}
+};
+})();
+</script>
+</body>
+</html>
