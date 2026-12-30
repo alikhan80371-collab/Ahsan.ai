@@ -1,8 +1,11 @@
 import asyncio
+import json
 import os
 import uuid
 from pathlib import Path
 from typing import Any
+from urllib.request import Request, urlopen
+from urllib.error import URLError, HTTPError
 
 from fastapi import FastAPI, HTTPException, Form, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,9 +17,12 @@ OUTPUTS = ROOT / "generated"
 OUTPUTS.mkdir(exist_ok=True)
 HF_MODEL = os.getenv("HF_VIDEO_MODEL", "Wan-AI/Wan2.2-TI2V-5B")
 HF_TOKEN = os.getenv("HF_TOKEN")
+OMNIROUTE_BASE_URL = os.getenv("OMNIROUTE_BASE_URL", "http://omniroute.railway.internal:20128").rstrip("/")
+OMNIROUTE_API_KEY = os.getenv("OMNIROUTE_API_KEY")
+OMNIROUTE_MODEL = os.getenv("OMNIROUTE_MODEL")
 jobs: dict[str, dict[str, Any]] = {}
 
-app = FastAPI(title="ahsan.ai API", version="1.1.0")
+app = FastAPI(title="ahsan.ai API", version="1.2.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -26,9 +32,54 @@ app.add_middleware(
 )
 
 
+def improve_script_prompt(prompt: str, style: str, language: str, aspect_ratio: str) -> str:
+    """Use OmniRoute's OpenAI-compatible chat API when credentials/model are configured."""
+    if not (OMNIROUTE_API_KEY and OMNIROUTE_MODEL):
+        return prompt
+    payload = {
+        "model": OMNIROUTE_MODEL,
+        "messages": [
+            {
+                "role": "system",
+                "content": (
+                    "Turn the user's story into one vivid, coherent text-to-video prompt. "
+                    "Preserve the story, use the requested language/context, describe visible "
+                    "actions and camera movement, and do not claim to create multiple clips."
+                ),
+            },
+            {
+                "role": "user",
+                "content": (
+                    f"Story: {prompt}\nVisual style: {style}\nLanguage/context: {language}\n"
+                    f"Aspect ratio: {aspect_ratio}\nReturn only the improved video prompt."
+                ),
+            },
+        ],
+        "temperature": 0.7,
+    }
+    request = Request(
+        f"{OMNIROUTE_BASE_URL}/v1/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {OMNIROUTE_API_KEY}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urlopen(request, timeout=45) as response:
+            result = json.loads(response.read().decode("utf-8"))
+        improved = result["choices"][0]["message"]["content"]
+        return improved.strip() if isinstance(improved, str) and improved.strip() else prompt
+    except (URLError, HTTPError, TimeoutError, ValueError, KeyError, IndexError):
+        # Keep the original prompt usable if the optional text gateway is unavailable.
+        return prompt
+
+
 @app.get("/health")
 def health():
     configured = bool(HF_TOKEN)
+    omni_configured = bool(OMNIROUTE_API_KEY and OMNIROUTE_MODEL)
     return {
         "ok": True,
         "service": "ahsan.ai",
@@ -36,13 +87,15 @@ def health():
         "video_generation": "ready" if configured else "needs_hf_token",
         "provider": "Hugging Face Inference Providers",
         "model": HF_MODEL,
-        "message": "Hugging Face video model is configured." if configured else "Backend is online. Add HF_TOKEN in Railway Variables to enable real video generation.",
+        "omniroute": "configured" if omni_configured else "deployed_but_needs_api_key_and_model",
+        "message": "Backend online. Configure HF_TOKEN for video inference and OMNIROUTE_API_KEY + OMNIROUTE_MODEL for OmniRoute script enhancement.",
     }
 
 
 @app.get("/api/capabilities")
 def capabilities():
     configured = bool(HF_TOKEN)
+    omni_configured = bool(OMNIROUTE_API_KEY and OMNIROUTE_MODEL)
     return {
         "backend": True,
         "provider": "huggingface",
@@ -54,6 +107,9 @@ def capabilities():
         "image_to_video": False,
         "video_to_anime": False,
         "thumbnail": False,
+        "omniroute_configured": omni_configured,
+        "omniroute_base_url": OMNIROUTE_BASE_URL,
+        "omniroute_script_enhancement": omni_configured,
         "max_request_duration_seconds": 600,
         "model_output_note": "The selected hosted model generates a short clip per inference request; a 10-minute finished film requires multiple scene generations and editing.",
     }
@@ -132,8 +188,14 @@ async def generate(
     if reference_image is not None:
         raise HTTPException(status_code=501, detail="Reference-image conditioning is not enabled for this model adapter yet.")
 
+    final_prompt = prompt.strip()
+    if tool == "script-to-video" and OMNIROUTE_API_KEY and OMNIROUTE_MODEL:
+        final_prompt = await asyncio.to_thread(
+            improve_script_prompt, final_prompt, style, language, aspect_ratio
+        )
+
     full_prompt = (
-        f"{prompt.strip()}. Visual style: {style}. "
+        f"{final_prompt}. Visual style: {style}. "
         f"Language/context: {language}. Aspect ratio preference: {aspect_ratio}. "
         f"Quality preference: {quality}."
     )
@@ -148,6 +210,7 @@ async def generate(
         "message": "Request queued.",
         "requested_duration_seconds": duration_seconds,
         "model": HF_MODEL,
+        "script_enhancement": bool(tool == "script-to-video" and OMNIROUTE_API_KEY and OMNIROUTE_MODEL),
     }
     asyncio.create_task(run_video_job(job_id, full_prompt))
     return {
@@ -155,6 +218,7 @@ async def generate(
         "status": "queued",
         "model": HF_MODEL,
         "requested_duration_seconds": duration_seconds,
+        "script_enhancement": bool(tool == "script-to-video" and OMNIROUTE_API_KEY and OMNIROUTE_MODEL),
         "note": "This model returns a short generated clip per request; the requested duration is not a promise of a 10-minute assembled film.",
     }
 
