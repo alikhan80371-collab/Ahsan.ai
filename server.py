@@ -2,6 +2,7 @@ import asyncio
 import json
 import os
 import uuid
+import tempfile
 from pathlib import Path
 from typing import Any
 from urllib.request import Request, urlopen
@@ -11,12 +12,15 @@ from fastapi import FastAPI, HTTPException, Form, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from huggingface_hub import InferenceClient
+import replicate
 
 ROOT = Path(__file__).resolve().parent
 OUTPUTS = ROOT / "generated"
 OUTPUTS.mkdir(exist_ok=True)
 HF_MODEL = os.getenv("HF_VIDEO_MODEL", "Wan-AI/Wan2.2-TI2V-5B")
 HF_TOKEN = os.getenv("HF_TOKEN")
+REPLICATE_API_TOKEN = os.getenv("REPLICATE_API_TOKEN")
+ANIME_MODEL = "tahercoolguy/diffutoon:f30bf4a6704cba69771c4476c419c5ee6ce9650d584b5c0c84deda6d9142461e"
 OMNIROUTE_BASE_URL = os.getenv("OMNIROUTE_BASE_URL", "http://omniroute.railway.internal:20128").rstrip("/")
 OMNIROUTE_API_KEY = os.getenv("OMNIROUTE_API_KEY")
 OMNIROUTE_MODEL = os.getenv("OMNIROUTE_MODEL")
@@ -88,6 +92,7 @@ def health():
         "provider": "Hugging Face Inference Providers",
         "model": HF_MODEL,
         "omniroute": "configured" if omni_configured else "deployed_but_needs_api_key_and_model",
+        "replicate_anime": "configured" if REPLICATE_API_TOKEN else "needs_replicate_api_token",
         "message": "Backend online. Configure HF_TOKEN for video inference and OMNIROUTE_API_KEY + OMNIROUTE_MODEL for OmniRoute script enhancement.",
     }
 
@@ -105,14 +110,60 @@ def capabilities():
         "text_to_video": configured,
         "script_to_video": configured,
         "image_to_video": False,
-        "video_to_anime": False,
+        "video_to_anime": bool(REPLICATE_API_TOKEN),
         "thumbnail": False,
+        "replicate_configured": bool(REPLICATE_API_TOKEN),
+        "anime_model": ANIME_MODEL,
         "omniroute_configured": omni_configured,
         "omniroute_base_url": OMNIROUTE_BASE_URL,
         "omniroute_script_enhancement": omni_configured,
         "max_request_duration_seconds": 600,
         "model_output_note": "The selected hosted model generates a short clip per inference request; a 10-minute finished film requires multiple scene generations and editing.",
     }
+
+
+def _run_replicate_anime(input_path: str, prompt: str):
+    """Run the pinned DiffuToon video-to-anime model and return MP4 bytes."""
+    os.environ["REPLICATE_API_TOKEN"] = REPLICATE_API_TOKEN or ""
+    with open(input_path, "rb") as source:
+        output = replicate.run(
+            ANIME_MODEL,
+            input={
+                "prompt": prompt or "best quality, perfect anime illustration",
+                "prompt_2": "best quality, perfect anime illustration, light",
+                "input_video": source,
+            },
+        )
+    if isinstance(output, (list, tuple)):
+        if not output:
+            raise RuntimeError("Replicate returned no output files.")
+        output = output[0]
+    if hasattr(output, "read"):
+        data = output.read()
+    elif isinstance(output, str) and output.startswith("http"):
+        with urlopen(output, timeout=300) as response:
+            data = response.read()
+    else:
+        raise RuntimeError("Replicate returned an unsupported output format.")
+    if not data:
+        raise RuntimeError("Replicate returned an empty video.")
+    return data
+
+
+async def run_anime_job(job_id: str, input_path: str, prompt: str):
+    try:
+        jobs[job_id].update(status="processing", progress=5, message="Uploading video to Replicate DiffuToon (A100 GPU)…")
+        video_bytes = await asyncio.to_thread(_run_replicate_anime, input_path, prompt)
+        output = OUTPUTS / f"{job_id}.mp4"
+        output.write_bytes(video_bytes)
+        jobs[job_id].update(status="completed", progress=100, message="Anime video converted successfully.", video_url=f"/generated/{job_id}.mp4")
+    except Exception as exc:
+        jobs[job_id].update(status="failed", progress=0, message="Replicate anime conversion failed.", error=str(exc)[:1000])
+    finally:
+        try:
+            Path(input_path).unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 async def run_video_job(job_id: str, prompt: str):
@@ -164,11 +215,35 @@ async def generate(
     tool: str = Form("text-to-video"),
     negative_prompt: str = Form(""),
     reference_image: UploadFile | None = File(None),
+    video_file: UploadFile | None = File(None),
 ):
     if len(prompt.strip()) < 3:
         raise HTTPException(status_code=422, detail="Please enter a longer prompt.")
     if duration_seconds < 1 or duration_seconds > 600:
         raise HTTPException(status_code=422, detail="Duration must be between 1 and 600 seconds (10 minutes).")
+    if tool == "video-to-anime":
+        if not REPLICATE_API_TOKEN:
+            raise HTTPException(status_code=503, detail={"code": "REPLICATE_TOKEN_REQUIRED", "message": "Add REPLICATE_API_TOKEN to Railway Variables to enable video-to-anime."})
+        if video_file is None:
+            raise HTTPException(status_code=422, detail="Upload a source video for anime conversion.")
+        suffix = Path(video_file.filename or "input.mp4").suffix or ".mp4"
+        if suffix.lower() not in (".mp4", ".mov", ".m4v", ".webm", ".avi"):
+            raise HTTPException(status_code=415, detail="Upload an MP4, MOV, M4V, WEBM or AVI video.")
+        job_id = uuid.uuid4().hex
+        input_path = str(OUTPUTS / f"{job_id}_input{suffix}")
+        try:
+            data = await video_file.read()
+            if not data:
+                raise HTTPException(status_code=422, detail="The uploaded video is empty.")
+            if len(data) > 100 * 1024 * 1024:
+                raise HTTPException(status_code=413, detail="Video upload limit is 100 MB.")
+            Path(input_path).write_bytes(data)
+        finally:
+            await video_file.close()
+        jobs[job_id] = {"job_id": job_id, "status": "queued", "progress": 0, "message": "Anime conversion queued.", "model": ANIME_MODEL}
+        asyncio.create_task(run_anime_job(job_id, input_path, prompt.strip()))
+        return {"job_id": job_id, "status": "queued", "model": ANIME_MODEL, "note": "Video-to-anime runs on Replicate A100 and is billed by actual GPU runtime."}
+
     if not HF_TOKEN:
         raise HTTPException(
             status_code=503,
@@ -177,12 +252,12 @@ async def generate(
                 "message": "Add a Hugging Face token with Inference Providers permission to Railway Variables as HF_TOKEN.",
             },
         )
-    if tool not in ("text-to-video", "script-to-video"):
+    if tool not in ("text-to-video", "script-to-video", "video-to-anime"):
         raise HTTPException(
             status_code=501,
             detail={
                 "code": "TOOL_NOT_SUPPORTED_YET",
-                "message": "The connected model currently supports text-to-video and script-to-video only. Image-to-video and video-to-anime are not enabled.",
+                "message": "The connected models currently support text-to-video, script-to-video and (when configured) video-to-anime. Image-to-video is not enabled.",
             },
         )
     if reference_image is not None:
