@@ -19,7 +19,7 @@ label{display:block;font-weight:700;margin:13px 0 7px;color:#e8ebfa}input,select
 <body>
 <div class="wrap">
 <header class="top"><div class="brand">ahsan<span>.ai</span></div><div class="pill">AI VIDEO STUDIO</div></header>
-<section class="hero"><h1>Turn your ideas into videos ✨</h1><p>Create a video request from a story, prompt, or reference image. Choose your style, language, duration and quality. Choose up to 10 minutes per request. Real generation requires a connected AI video model and GPU provider.</p></section>
+<section class="hero"><h1>Turn your ideas into videos ✨</h1><p>Create a video request from a story, prompt, or reference image. Choose your style, language, duration and quality. Choose up to 10 minutes per request. Real generation requires a connected AI video model and GPU provider. Video-to-anime uses Replicate and may incur charges.</p></section>
 
 <main class="grid">
 <section class="card wide">
@@ -31,7 +31,8 @@ label{display:block;font-weight:700;margin:13px 0 7px;color:#e8ebfa}input,select
 <div><label for="style">Video style</label><select id="style"><option>2D Cartoon</option><option>Ghibli-inspired</option><option>3D Animation</option><option>Realistic</option><option>Anime</option><option>Indian Village Story</option><option>Kids Story</option><option>Comedy</option><option>Horror</option><option>Education</option><option>Islamic Education</option><option>Documentary</option><option>Gaming</option><option>Travel</option><option>Product Video</option><option>Music Video</option></select></div>
 </div>
 <label for="reference">Optional reference image</label><input id="reference" type="file" accept="image/*">
-<p class="muted">Use a character or scene reference if your backend supports image conditioning.</p>
+<label for="videoReference" id="videoReferenceLabel" class="hidden">Source video for Anime conversion</label><input id="videoReference" class="hidden" type="file" accept="video/*">
+<p class="muted">Anime conversion requires a source video. Replicate model upload limit: 100 MB.</p>
 </section>
 
 <section class="card">
@@ -104,6 +105,8 @@ Do not put private API keys in this public static file.
 */
 (()=>{
 const $=id=>document.getElementById(id);let timer=null,busy=false;
+function updateToolInput(){const anime=$("tool").value==="video-to-anime";$("videoReference").classList.toggle("hidden",!anime);$("videoReferenceLabel").classList.toggle("hidden",!anime);$("reference").classList.toggle("hidden",anime);}
+$("tool").addEventListener("change",updateToolInput);updateToolInput();
 function base(){let raw=$("api").value.trim();if(!raw)return "";let u=new URL(raw);if(location.protocol==="https:"&&u.protocol==="http:"&&u.hostname===location.hostname)u.protocol="https:";if(location.protocol==="https:"&&u.protocol!=="https:")throw Error("HTTPS is required for this secure app. Use the https:// API address.");return u.href.replace(/\/+$/,"");}
 {let saved=localStorage.getItem("ahsanAiApi")||window.location.origin;try{let u=new URL(saved);if(location.protocol==="https:"&&u.protocol==="http:"&&u.hostname===location.hostname){u.protocol="https:";saved=u.href;localStorage.setItem("ahsanAiApi",saved);}}catch(e){saved=window.location.origin;}$("api").value=saved;}
 function msg(t,type=""){ $("message").textContent=t;$("message").className="notice"+(type?" "+type:"");}
@@ -125,7 +128,7 @@ let api=base(),prompt=$("prompt").value.trim();if(!prompt){msg("Please enter you
 stop();$("download").classList.add("hidden");$("preview").removeAttribute("src");lock(true);progress(null,"Uploading request…");msg("Sending your request to the configured backend.");
 try{
 let f=new FormData();let vals={prompt,mode:$("mode").value,style:$("style").value,language:$("language").value,duration_seconds:$("duration").value,quality:$("quality").value,aspect_ratio:$("ratio").value,voice:$("voice").value,scene_seconds:$("scenes").value,subtitles:$("subtitles").checked,music:$("music").checked,sound_effects:$("sfx").checked,tool:$("tool").value,negative_prompt:$("negative").value};
-Object.entries(vals).forEach(([k,v])=>f.append(k,String(v)));let image=$("reference").files[0];if(image)f.append("reference_image",image,image.name);
+Object.entries(vals).forEach(([k,v])=>f.append(k,String(v)));let image=$("reference").files[0];if(image)f.append("reference_image",image,image.name);let video=$("videoReference").files[0];if(video)f.append("video_file",video,video.name);
 let r=await fetch(api+"/api/generate",{method:"POST",body:f});if(!r.ok){let t=await r.text();throw Error("API HTTP "+r.status+(t?": "+t.slice(0,350):""));}let d=await r.json();if(!d.job_id)throw Error("Backend response is missing job_id.");progress(0,"Job queued; waiting for backend status…");msg("Request accepted. Waiting for actual processing updates.");poll(d.job_id);
 }catch(e){msg("Could not start generation: "+e.message+". No successful video is being claimed.","error");$("statusText").textContent="Failed";lock(false);}
 };
