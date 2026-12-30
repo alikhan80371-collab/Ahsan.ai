@@ -19,7 +19,7 @@ label{display:block;font-weight:700;margin:13px 0 7px;color:#e8ebfa}input,select
 <body>
 <div class="wrap">
 <header class="top"><div class="brand">ahsan<span>.ai</span></div><div class="pill">AI VIDEO STUDIO</div></header>
-<section class="hero"><h1>Turn your ideas into videos ✨</h1><p>Create a video request from a story, prompt, or reference image. Choose your style, language, duration and quality. Real generation requires your own connected AI backend.</p></section>
+<section class="hero"><h1>Turn your ideas into videos ✨</h1><p>Create a video request from a story, prompt, or reference image. Choose your style, language, duration and quality. Choose up to 10 minutes per request. Real generation requires a connected AI video model and GPU provider.</p></section>
 
 <main class="grid">
 <section class="card wide">
@@ -38,7 +38,7 @@ label{display:block;font-weight:700;margin:13px 0 7px;color:#e8ebfa}input,select
 <h2>2. Video settings</h2>
 <div class="row">
 <div><label for="language">Language</label><select id="language"><option>Hindi</option><option>Urdu</option><option>English</option><option>Arabic</option><option>Other</option></select></div>
-<div><label for="duration">Duration</label><select id="duration"><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="420" selected>7 minutes</option><option value="600">10 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option></select></div>
+<div><label for="duration">Duration</label><select id="duration"><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="420" selected>7 minutes</option><option value="600" selected>10 minutes (maximum)</option></select></div>
 </div>
 <div class="row">
 <div><label for="quality">Resolution</label><select id="quality"><option>480p</option><option selected>720p</option><option>1080p</option></select></div>
@@ -85,7 +85,7 @@ label{display:block;font-weight:700;margin:13px 0 7px;color:#e8ebfa}input,select
 <h2>Download your video</h2><p class="muted">Download is enabled only after the backend returns a completed video file.</p><a id="download" class="btn hidden" href="#" download="ahsan-ai-video.mp4" style="display:block;text-align:center;text-decoration:none">⬇ Save MP4 to device</a>
 </section>
 </main>
-<footer>ahsan.ai · Mobile-friendly static frontend · Actual AI generation requires a compatible external backend and compute service.</footer>
+<footer>ahsan.ai · Mobile-friendly static frontend · Maximum duration: 10 minutes per request. Actual AI generation requires a compatible external model and compute service.</footer>
 </div>
 <script>
 /*
