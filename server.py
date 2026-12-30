@@ -272,7 +272,9 @@ async def generate(
     full_prompt = (
         f"{final_prompt}. Visual style: {style}. "
         f"Language/context: {language}. Aspect ratio preference: {aspect_ratio}. "
-        f"Quality preference: {quality}."
+        f"Quality preference: {quality}. "
+        f"Audio/dialogue preference: {voice}. If character dialogue is requested, show the characters visibly speaking with matching mouth movement and natural conversational interaction. "
+        f"Scene length preference: {scene_seconds} seconds. Subtitles: {subtitles}. Background music: {music}. Sound effects: {sound_effects}."
     )
     if negative_prompt.strip():
         full_prompt += f" Avoid: {negative_prompt.strip()}."
