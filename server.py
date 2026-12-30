@@ -20,8 +20,8 @@ def capabilities():
 async def generate(prompt: str = Form(...), mode: str = Form("automatic"), style: str = Form("2D Cartoon"), language: str = Form("Hindi"), duration_seconds: int = Form(60), quality: str = Form("720p"), aspect_ratio: str = Form("16:9"), voice: str = Form("none"), scene_seconds: int = Form(10), subtitles: bool = Form(True), music: bool = Form(True), sound_effects: bool = Form(True), tool: str = Form("text-to-video"), negative_prompt: str = Form(""), reference_image: UploadFile | None = File(None)):
     if len(prompt.strip()) < 3:
         raise HTTPException(status_code=422, detail="Please enter a longer prompt.")
-    if duration_seconds < 1 or duration_seconds > 1800:
-        raise HTTPException(status_code=422, detail="Duration must be between 1 and 1800 seconds.")
+    if duration_seconds < 1 or duration_seconds > 600:
+        raise HTTPException(status_code=422, detail="Duration must be between 1 and 600 seconds (10 minutes).")
     raise HTTPException(status_code=503, detail={"code": "VIDEO_PROVIDER_NOT_CONFIGURED", "message": "The Ahsan.ai web app and API are online, but real video generation is not enabled. A compatible model, provider adapter and credentials are required. No video was generated."})
 
 @app.get("/")
