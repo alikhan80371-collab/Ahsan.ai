@@ -1,121 +1,29 @@
-# 🎬 ahsan.ai — AI Video Studio
+# ahsan.ai Full-Stack Starter (Frontend + GPU API scaffold)
 
-## Project Overview
-Build a professional, mobile-friendly AI video generation platform named **ahsan.ai**.
+This package is a deployable starting point, not a hosted AI service. It includes:
+- Mobile-first frontend (`public/`) with Automatic/Advanced controls.
+- FastAPI backend (`backend/`) with health, submit-job, job-status and MP4 delivery routes.
+- Local job queue placeholder and FFmpeg assembly guidance.
+- Docker setup for the API.
 
-The goal is to create an easy-to-use AI studio where users can generate animated videos, cartoon stories, cinematic videos, educational videos and social media content.
+## Important limits
+A real text/image-to-video model must be installed and run on a compatible GPU machine. This scaffold does **not** include model weights or provide free GPU compute. Cloud GPU providers charge for compute/storage/networking unless a current free credit or trial applies. Never put provider secrets in browser JavaScript.
 
-## Main Features
+## Run API locally
+1. Install Python 3.11+.
+2. `cd backend`
+3. `pip install -r requirements.txt`
+4. `uvicorn app:app --host 0.0.0.0 --port 8000`
 
-### 1. Automatic Video Generator
-- Generate videos from text prompts.
-- Convert complete stories into video scenes.
-- Automatically divide scripts into scenes.
-- Generate scene descriptions.
-- Maintain consistent characters across scenes.
+Open `http://localhost:8000/health`.
 
-### 2. Advanced Video Editor
-- Edit individual scenes.
-- Upload reference images.
-- Customize characters and backgrounds.
-- Select transitions.
-- Edit narration and subtitles.
-- Preview generated videos.
+## Connect the frontend
+Serve `public/` from a static host. In the frontend Backend Connection field, enter your API base URL plus `/api/generate` (example: `https://YOUR-API-DOMAIN/api/generate`).
+For production, configure CORS for your exact website domain and add authentication/rate limits.
 
-### 3. Video Styles
-Include:
-- 2D Cartoon
-- Ghibli-inspired animation
-- 3D Animation
-- Anime
-- Realistic Cinematic
-- Indian Village Stories
-- Kids Stories
-- Comedy
-- Horror
-- Education
-- Islamic Education
-- Documentary
-- Gaming
-- Travel
-- Product Videos
+## API contract
+- `POST /api/generate` accepts the project JSON and returns `{job_id,status,message}`.
+- `GET /api/jobs/{job_id}` returns job state and, when complete, `video_url`.
+- `GET /videos/{filename}` serves completed MP4s.
 
-### 4. Language and Voice
-Support:
-- Hindi
-- Urdu
-- English
-- Arabic
-
-Voice options:
-- Male voice
-- Female voice
-- Child voice
-- Natural narrator
-
-### 5. Video Settings
-- Duration: 10 seconds to 30 minutes.
-- Resolution: 480p, 720p and 1080p.
-- Aspect ratio: 16:9, 9:16 and 1:1.
-- Custom scene duration.
-- Background music.
-- Sound effects.
-- Automatic subtitles.
-
-### 6. AI Tools
-Create separate tools for:
-- Text to Video
-- Image to Video
-- Script to Video
-- Video to Anime
-- AI Thumbnail Generator
-- AI Story Generator
-- AI Character Generator
-
-### 7. User Interface
-Create a beautiful modern interface with:
-- Dark professional theme.
-- Mobile responsive design.
-- Simple navigation.
-- Automatic and Advanced modes.
-- Progress indicators.
-- Video preview player.
-- Download MP4 button.
-- Save project feature.
-- Error messages and loading indicators.
-
-### 8. Backend Integration
-Create a proper backend API architecture.
-
-Requirements:
-- Secure API key handling.
-- AI video model integration.
-- Video generation job management.
-- Job status tracking.
-- Video file storage.
-- Video download endpoint.
-- Error handling.
-- Support asynchronous generation.
-
-Never expose secret API keys in frontend JavaScript.
-
-### 9. Performance
-- Optimize for Android phones.
-- Keep the interface lightweight.
-- Support modern mobile browsers.
-- Use efficient file uploads.
-- Display clear generation status.
-
-### 10. Important Requirements
-- Do not create fake generation buttons.
-- Do not show fake completed videos.
-- Do not use placeholder APIs as real services.
-- Connect actual AI models only when valid credentials and supported providers are available.
-- Clearly display when a backend is not connected.
-- Do not claim unlimited free generation unless the service genuinely supports it.
-
-## Final Goal
-
-Build ahsan.ai as a complete AI Video Studio with a professional interface, reliable backend integration, real AI video generation, video preview and MP4 downloads.
-
-Preserve the existing project and improve its current code instead of unnecessarily rebuilding everything.
+The sample worker marks jobs as `queued`; connect a real inference worker to Wan, HunyuanVideo, or another model on a GPU host before expecting generated videos.
