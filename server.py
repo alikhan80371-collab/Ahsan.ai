@@ -20,6 +20,8 @@ OUTPUTS.mkdir(exist_ok=True)
 HF_MODEL = os.getenv("HF_VIDEO_MODEL", "Wan-AI/Wan2.2-TI2V-5B")
 HF_TOKEN = os.getenv("HF_TOKEN")
 REPLICATE_API_TOKEN = os.getenv("REPLICATE_API_TOKEN")
+SHOTSTACK_API_KEY = os.getenv("SHOTSTACK_API_KEY")
+SHOTSTACK_BASE_URL = "https://api.shotstack.io/edit/stage"
 ANIME_MODEL = "tahercoolguy/diffutoon:f30bf4a6704cba69771c4476c419c5ee6ce9650d584b5c0c84deda6d9142461e"
 OMNIROUTE_BASE_URL = os.getenv("OMNIROUTE_BASE_URL", "http://omniroute.railway.internal:20128").rstrip("/")
 OMNIROUTE_API_KEY = os.getenv("OMNIROUTE_API_KEY")
@@ -93,8 +95,50 @@ def health():
         "model": HF_MODEL,
         "omniroute": "configured" if omni_configured else "deployed_but_needs_api_key_and_model",
         "replicate_anime": "configured" if REPLICATE_API_TOKEN else "needs_replicate_api_token",
+        "shotstack_renderer": "configured" if SHOTSTACK_API_KEY else "needs_shotstack_api_key",
         "message": "Backend online. Configure HF_TOKEN for video inference and OMNIROUTE_API_KEY + OMNIROUTE_MODEL for OmniRoute script enhancement.",
     }
+
+
+@app.get("/api/shotstack/health")
+def shotstack_health():
+    """Verify the Sandbox API key with a read-only Shotstack models request."""
+    if not SHOTSTACK_API_KEY:
+        return {
+            "configured": False,
+            "connected": False,
+            "environment": "sandbox",
+            "message": "Add SHOTSTACK_API_KEY to the Railway service variables.",
+        }
+    request = Request(
+        f"{SHOTSTACK_BASE_URL}/models",
+        headers={"x-api-key": SHOTSTACK_API_KEY, "Accept": "application/json"},
+        method="GET",
+    )
+    try:
+        with urlopen(request, timeout=20) as response:
+            return {
+                "configured": True,
+                "connected": response.status == 200,
+                "environment": "sandbox",
+                "status_code": response.status,
+                "message": "Shotstack Sandbox API key verified.",
+            }
+    except HTTPError as exc:
+        return {
+            "configured": True,
+            "connected": False,
+            "environment": "sandbox",
+            "status_code": exc.code,
+            "message": "Shotstack rejected the Sandbox API key or account access.",
+        }
+    except (URLError, TimeoutError) as exc:
+        return {
+            "configured": True,
+            "connected": False,
+            "environment": "sandbox",
+            "message": f"Could not reach Shotstack: {str(exc)[:240]}",
+        }
 
 
 @app.get("/api/capabilities")
@@ -113,6 +157,7 @@ def capabilities():
         "video_to_anime": bool(REPLICATE_API_TOKEN),
         "thumbnail": False,
         "replicate_configured": bool(REPLICATE_API_TOKEN),
+        "shotstack_configured": bool(SHOTSTACK_API_KEY),
         "anime_model": ANIME_MODEL,
         "omniroute_configured": omni_configured,
         "omniroute_base_url": OMNIROUTE_BASE_URL,
